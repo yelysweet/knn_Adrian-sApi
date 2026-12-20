@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KNN de Adrián: análisis de vecinos</title>
+  <meta name="description" content="Clasifique o prediga observaciones con K vecinos más cercanos.">
+  <link rel="icon" href="icono.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="estilos.css">
+  <script src="config.js"></script>
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+
+<main id="acceso" class="acceso" hidden>
+  <div class="acceso-panel">
+    <p class="marca">KNN · Adrián</p>
+    <h1>Dígame a quién se parece y le diré qué es</h1>
+    <p class="entrada">Clasifique observaciones o prediga valores con el algoritmo de K vecinos más cercanos.</p>
+
+    <form id="form-login" novalidate>
+      <label>Usuario <input name="usuario" autocomplete="username" autocapitalize="none" required></label>
+      <label>Contraseña <input name="contrasena" type="password" autocomplete="current-password" required></label>
+      <div class="mensaje" role="alert" hidden></div>
+      <button class="principal">Iniciar sesión</button>
+      <p>¿No tiene cuenta? <button type="button" class="enlace" data-mostrar="form-registro">Crear una cuenta</button></p>
+    </form>
+
+    <form id="form-registro" novalidate hidden>
+      <label>Nombre completo <input name="nombre" autocomplete="name" maxlength="100" required></label>
+      <label>Usuario <input name="usuario" autocomplete="username" autocapitalize="none" maxlength="50" required></label>
+      <label>Contraseña <input name="contrasena" type="password" autocomplete="new-password" required>
+        <small>Mínimo 8 caracteres</small></label>
+      <div class="mensaje" role="alert" hidden></div>
+      <button class="principal">Crear cuenta</button>
+      <p>¿Ya tiene cuenta? <button type="button" class="enlace" data-mostrar="form-login">Iniciar sesión</button></p>
+    </form>
+  </div>
+
+  <!-- Ilustración fija: un punto nuevo unido a sus cinco vecinos -->
+  <svg class="acceso-dibujo" viewBox="0 0 600 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <g stroke="#fff" stroke-width="2">
+      <path d="M322 372 L252 318"/><path d="M322 372 L286 452"/><path d="M322 372 L378 300"/>
+      <path d="M322 372 L236 402"/><path d="M322 372 L410 420"/>
+    </g>
+    <g fill="#6aabf1">
+      <circle cx="252" cy="318" r="13"/><circle cx="286" cy="452" r="13"/><circle cx="236" cy="402" r="13"/>
+      <circle cx="148" cy="352" r="11"/><circle cx="112" cy="462" r="11"/><circle cx="196" cy="526" r="11"/>
+      <circle cx="84" cy="574" r="11"/><circle cx="168" cy="640" r="11"/><circle cx="52" cy="398" r="11"/>
+      <circle cx="262" cy="594" r="11"/><circle cx="164" cy="246" r="11"/><circle cx="318" cy="668" r="11"/>
+    </g>
+    <g fill="#f47230">
+      <rect x="366" y="288" width="24" height="24"/><rect x="398" y="408" width="24" height="24"/>
+      <rect x="442" y="212" width="20" height="20"/><rect x="352" y="168" width="20" height="20"/>
+      <rect x="506" y="292" width="20" height="20"/><rect x="530" y="148" width="20" height="20"/>
+      <rect x="424" y="96" width="20" height="20"/><rect x="300" y="76" width="20" height="20"/>
+      <rect x="500" y="452" width="20" height="20"/><rect x="546" y="380" width="20" height="20"/>
+      <rect x="486" y="36" width="20" height="20"/><rect x="236" y="148" width="20" height="20"/>
+    </g>
+    <circle cx="322" cy="372" r="19" fill="#fff"/>
+  </svg>
+</main>
+
+<div id="aplicacion" hidden>
+  <header class="cabecera">
+    <p class="marca">KNN · Adrián</p>
+    <nav aria-label="Principal">
+      <a href="#analizar">Nuevo análisis</a>
+      <a href="#historial">Historial</a>
+      <a href="#usuarios" data-admin hidden>Usuarios</a>
+      <a id="enlace-docs" target="_blank" rel="noopener">Documentación de la API</a>
+    </nav>
+    <div class="cuenta"><span id="cuenta-nombre"></span><button id="salir" class="secundario">Cerrar sesión</button></div>
+  </header>
+
+  <main id="vista-analizar" class="vista analizar" hidden>
+    <form id="form-analisis" class="formulario" novalidate>
+      <h1>Nuevo análisis</h1>
+
+      <fieldset>
+        <legend>Datos conocidos</legend>
+        <div class="acciones">
+          <button type="button" class="secundario" data-ejemplo="iris">Ejemplo: iris</button>
+          <button type="button" class="secundario" data-ejemplo="viviendas">Ejemplo: viviendas</button>
+          <label class="secundario archivo">Abrir CSV<input id="archivo" type="file" accept=".csv,.txt,text/csv"></label>
+        </div>
+        <label>Tabla con encabezados, una observación por línea
+          <textarea name="tabla" rows="9" spellcheck="false" wrap="off" placeholder="largo,ancho,especie&#10;5.1,3.5,setosa&#10;6.2,2.9,versicolor"></textarea></label>
+        <p class="ayuda" id="resumen-tabla">Mínimo 5 observaciones. Se aceptan comas, punto y coma o tabulaciones.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Qué desea obtener</legend>
+        <div class="opciones">
+          <label><input type="radio" name="tarea" value="clasificacion" checked> Una clase</label>
+          <label><input type="radio" name="tarea" value="regresion"> Un número</label>
+        </div>
+        <label>Columna que se desea predecir <select name="objetivo" disabled></select></label>
+        <label>Observaciones nuevas, una por línea
+          <textarea name="nuevas" rows="3" spellcheck="false" wrap="off"></textarea></label>
+        <p class="ayuda" id="orden-columnas">Escriba los valores en el mismo orden que las columnas de la tabla, sin la que desea predecir.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Parámetros</legend>
+        <div class="rejilla">
+          <label>Vecinos (k) <input name="k" type="number" min="1" step="1" value="5"></label>
+          <label>Distancia <select name="metrica">
+            <option value="euclidiana">Euclidiana</option><option value="manhattan">Manhattan</option>
+            <option value="chebyshev">Chebyshev</option><option value="minkowski">Minkowski</option></select></label>
+          <label id="campo-p" hidden>Exponente p <input name="p" type="number" min="1" max="10" step="any" value="3"></label>
+          <label>Peso de los vecinos <select name="ponderacion">
+            <option value="uniforme">Todos igual</option><option value="distancia">Más a los cercanos</option></select></label>
+          <label>Nombre del análisis <input name="nombre" maxlength="100" value="Análisis KNN"></label>
+        </div>
+        <label class="casilla"><input name="estandarizar" type="checkbox" checked>
+          <span>Estandarizar las variables<small>Evita que pesen más las que tienen números grandes</small></span></label>
+      </fieldset>
+
+      <div class="mensaje" role="alert" hidden></div>
+      <div class="acciones">
+        <button class="principal" data-accion="ejecutar">Ejecutar análisis</button>
+        <button class="secundario" data-accion="mejor-k">Buscar el mejor k</button>
+      </div>
+    </form>
+    <section id="resultado" class="resultado" aria-live="polite">
+      <div class="vacio"><h2>Aquí aparecerá el resultado</h2>
+        <p>Cargue un ejemplo o pegue sus datos, y pulse «Ejecutar análisis».</p></div>
+    </section>
+  </main>
+
+  <main id="vista-historial" class="vista" hidden>
+    <h1>Historial</h1>
+    <div class="filtros">
+      <label>Tipo <select id="filtro-tipo"><option value="">Todos</option><option value="clasificacion">Clasificación</option>
+        <option value="regresion">Regresión</option><option value="mejor_k">Mejor k</option></select></label>
+      <label data-admin hidden>Usuario <select id="filtro-usuario"></select></label>
+    </div>
+    <div class="mensaje" role="alert" hidden></div>
+    <div id="lista-historial"></div>
+  </main>
+
+  <main id="vista-detalle" class="vista" hidden>
+    <a href="#historial">Volver al historial</a>
+    <div class="mensaje" role="alert" hidden></div>
+    <div id="detalle"></div>
+  </main>
+
+  <main id="vista-usuarios" class="vista" hidden>
+    <div class="titulo-fila"><h1>Usuarios</h1><button id="nuevo-usuario" class="principal">Crear usuario</button></div>
+    <div class="mensaje" role="alert" hidden></div>
+    <div id="lista-usuarios"></div>
+  </main>
+</div>
+
+<dialog id="dialogo-usuario">
+  <form novalidate>
+    <h2></h2>
+    <label data-crear>Usuario <input name="usuario" autocapitalize="none" autocomplete="off" maxlength="50"></label>
+    <label>Nombre completo <input name="nombre" autocomplete="off" maxlength="100"></label>
+    <label>Contraseña <input name="contrasena" type="password" autocomplete="new-password"><small></small></label>
+    <label>Rol <select name="rol"><option value="usuario">Usuario</option><option value="administrador">Administrador</option></select></label>
+    <label class="casilla" data-editar><input name="activo" type="checkbox"><span>Cuenta activa</span></label>
+    <div class="mensaje" role="alert" hidden></div>
+    <div class="acciones"><button class="principal"></button><button type="button" class="secundario" data-cerrar>Cancelar</button></div>
+  </form>
+</dialog>
+
+<dialog id="dialogo-confirmar">
+  <form method="dialog"><h2></h2><p></p>
+    <div class="acciones"><button class="peligro" value="si"></button><button class="secundario" value="no">Cancelar</button></div></form>
+</dialog>
+
+<div id="globo" class="globo" hidden></div>
+</body>
+</html>

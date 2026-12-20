@@ -1,0 +1,29 @@
+# Plano de despliegue para Render (New > Blueprint)
+services:
+  - type: web
+    name: api-knn
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /   # no consulta la base, para que Neon pueda suspenderse
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      # Render pide estos valores al crear el servicio (sync: false)
+      - key: DATABASE_URL
+        sync: false
+      - key: ADMIN_USUARIO
+        value: adrian
+      - key: ADMIN_NOMBRE
+        value: Adrián
+      - key: ADMIN_CONTRASENA
+        sync: false
+      - key: DEMO_USUARIO
+        value: jhair
+      - key: DEMO_NOMBRE
+        value: Jhair
+      - key: DEMO_CONTRASENA
+        sync: false
+      - key: MINUTOS_TOKEN
+        value: "60"
