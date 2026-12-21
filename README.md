@@ -1,6 +1,6 @@
 # KNN de Adrián: API REST para K vecinos más cercanos
 
-Clasifica observaciones o predice valores numéricos a partir de sus vecinos más cercanos.
+Clasifica observaciones según la clase de sus vecinos más cercanos, con distancia euclidiana.
 Incluye API en FastAPI, base de datos, autenticación JWT con dos roles e interfaz web.
 
 ## Ejecutar en su equipo (Windows, XAMPP y Visual Studio Code)
@@ -82,7 +82,7 @@ app/
   inicio.py          Crea las tablas y las cuentas iniciales
   rutas/             Endpoints: autenticacion, usuarios, knn, analisis
   servicios/knn.py   Algoritmo KNN
-  ejemplos/          iris.csv y viviendas.csv (datos ficticios)
+  ejemplos/          iris.csv y estudiantes.csv (datos de ejemplo)
 web/                 Interfaz en HTML, CSS y JavaScript
 pruebas/             Pruebas automáticas
 render.yaml          Configuración del despliegue
@@ -96,9 +96,7 @@ render.yaml          Configuración del despliegue
 | POST | `/registro` | Público | Crear una cuenta con rol usuario |
 | GET | `/perfil` | Con sesión | Ver la cuenta propia |
 | POST | `/knn/clasificacion` | Con sesión | Clasificar observaciones |
-| POST | `/knn/regresion` | Con sesión | Predecir valores numéricos |
-| POST | `/knn/mejor-k` | Con sesión | Comparar valores de k |
-| GET | `/knn/ejemplos/{nombre}` | Con sesión | Datos de ejemplo: `iris`, `viviendas` |
+| GET | `/knn/ejemplos/{nombre}` | Con sesión | Datos de ejemplo: `iris`, `estudiantes` |
 | GET | `/analisis` | Con sesión | Historial propio; el administrador ve todo |
 | GET, DELETE | `/analisis/{id}` | Dueño o administrador | Consultar o eliminar |
 | GET, POST | `/usuarios` | Administrador | Listar o crear |
@@ -133,5 +131,4 @@ pip install -r requirements-dev.txt
 python -m pytest pruebas
 ```
 
-Comprueban permisos, validaciones y errores, y que el algoritmo propio dé los mismos resultados que scikit-learn
-con las cuatro métricas de distancia.
+Comprueban permisos, validaciones y errores, y que el algoritmo propio dé los mismos resultados que scikit-learn.

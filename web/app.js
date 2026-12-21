@@ -1,7 +1,7 @@
 // Navegación, formularios y sesión.
 import { ErrorAPI, llamar, sesion, urlDocs } from "./api.js";
 import { aNumero, leerNuevas, leerTabla } from "./csv.js";
-import { describirParametros, informe, TIPOS } from "./resultados.js";
+import { describirParametros, informe } from "./resultados.js";
 import { $, $$, confirmar, conEspera, el, fecha, mostrarError, tabla } from "./util.js";
 
 const POR_PAGINA = 20;
@@ -111,18 +111,15 @@ function actualizarOrden() {
   const columnas = [...form.objetivo.options].map((o) => o.value).filter((c) => c !== form.objetivo.value);
   $("#orden-columnas").textContent = columnas.length
     ? `Orden de los valores: ${columnas.join(", ")}.`
-    : "Escriba los valores en el mismo orden que las columnas de la tabla, sin la que desea predecir.";
+    : "Escriba los valores en el mismo orden que las columnas de la tabla, sin la columna con la clase.";
 }
 form.tabla.addEventListener("input", () => actualizarColumnas());
 form.objetivo.addEventListener("change", actualizarOrden);
-form.metrica.addEventListener("change", () => { $("#campo-p").hidden = form.metrica.value !== "minkowski"; });
-form.addEventListener("reset", () => { $("#campo-p").hidden = true; });
 
 $$("[data-ejemplo]").forEach((b) => b.addEventListener("click", () => conEspera(form, async () => {
   const { resultados: e } = await llamar("GET", `/knn/ejemplos/${b.dataset.ejemplo}`);
   form.tabla.value = [[...e.variables, e.nombre_objetivo], ...e.datos.map((f, i) => [...f, e.objetivo[i]])].map((f) => f.join(",")).join("\n");
   form.nuevas.value = e.nuevas_observaciones.map((f) => f.join(",")).join("\n");
-  form.tarea.value = e.tarea;
   form.nombre.value = e.titulo;
   actualizarColumnas(e.nombre_objetivo);
   $("#resumen-tabla").textContent += ` ${e.descripcion}`;
@@ -138,50 +135,36 @@ $("#archivo").addEventListener("change", async (e) => {
 });
 
 /** Convierte el formulario en el cuerpo de la solicitud. Las reglas estadísticas las valida la API. */
-function leerFormulario(conNuevas) {
+function leerFormulario() {
   const { encabezado, filas, separador } = leerTabla(form.tabla.value);
   exigir(filas.length, "Datos conocidos", "Pegue una tabla o cargue un ejemplo");
-  exigir(encabezado.length > 1, "Datos conocidos", "La tabla necesita al menos una variable y la columna por predecir");
+  exigir(encabezado.length > 1, "Datos conocidos", "La tabla necesita al menos una variable y la columna con la clase");
   const j = encabezado.indexOf(form.objetivo.value);
   const variables = encabezado.filter((_, i) => i !== j);
   filas.forEach((f, i) => exigir(f.length === encabezado.length, `Datos conocidos, observación ${i + 1}`,
     `Tiene ${f.length} valores y se esperaban ${encabezado.length}`));
+  const nuevas = leerNuevas(form.nuevas.value);
+  exigir(nuevas.length, "Observaciones nuevas", "Escriba al menos una");
 
-  const tarea = form.tarea.value;
-  const cuerpo = {
-    nombre: form.nombre.value.trim() || "Análisis KNN", variables,
+  return {
+    nombre: form.nombre.value.trim() || "Análisis KNN",
+    variables,
     datos: filas.map((f, i) => f.filter((_, c) => c !== j)
       .map((v, c) => aNumero(v, separador, `Observación ${i + 1}, ${variables[c]}`))),
-    metrica: form.metrica.value, ponderacion: form.ponderacion.value, estandarizar: form.estandarizar.checked,
+    etiquetas: filas.map((f) => f[j]),
+    k: aNumero(form.k.value, ",", "Vecinos (k)"),
+    nuevas_observaciones: nuevas.map(({ celdas, separador: s }, i) =>
+      celdas.map((v) => aNumero(v, s, `Observación nueva ${i + 1}`))),
   };
-  if (tarea === "clasificacion") cuerpo.etiquetas = filas.map((f) => f[j]);
-  else cuerpo.objetivo = filas.map((f, i) => aNumero(f[j], separador, `Observación ${i + 1}, ${encabezado[j]}`));
-  if (cuerpo.metrica === "minkowski") cuerpo.p = aNumero(form.p.value, ",", "Exponente p");
-  if (conNuevas) {
-    cuerpo.k = aNumero(form.k.value, ",", "Vecinos (k)");
-    const nuevas = leerNuevas(form.nuevas.value);
-    exigir(nuevas.length, "Observaciones nuevas", "Escriba al menos una");
-    cuerpo.nuevas_observaciones = nuevas.map(({ celdas, separador: s }, i) =>
-      celdas.map((v) => aNumero(v, s, `Observación nueva ${i + 1}`)));
-  } else {
-    cuerpo.tarea = tarea;
-    cuerpo.k_maximo = Math.max(1, Math.min(15, filas.length - 1));
-  }
-  return cuerpo;
 }
 
 form.addEventListener("submit", (e) => {
   e.preventDefault();
-  const ejecutar = e.submitter?.dataset.accion !== "mejor-k";
   conEspera(form, async () => {
-    const cuerpo = leerFormulario(ejecutar);
-    const ruta = ejecutar ? `/knn/${form.tarea.value}` : "/knn/mejor-k";
-    const { resultados } = await llamar("POST", ruta, cuerpo);
+    const { resultados } = await llamar("POST", "/knn/clasificacion", leerFormulario());
     // Se muestra el registro guardado, igual que al abrirlo desde el historial.
     const { resultados: guardado } = await llamar("GET", `/analisis/${resultados.analisis_id}`);
-    resultado.replaceChildren(informe(guardado, {
-      alUsarK: (k) => { form.k.value = k; form.k.focus(); form.k.scrollIntoView({ block: "center" }); },
-    }));
+    resultado.replaceChildren(informe(guardado));
     if (resultado.getBoundingClientRect().top > innerHeight / 2) resultado.scrollIntoView();
   });
 });
@@ -202,7 +185,6 @@ async function abrirHistorial() {
 function cargarHistorial(desde) {
   return conEspera($("#vista-historial"), async () => {
     const filtros = new URLSearchParams({ limite: POR_PAGINA, desde });
-    if ($("#filtro-tipo").value) filtros.set("tipo", $("#filtro-tipo").value);
     if (esAdmin() && $("#filtro-usuario").value) filtros.set("usuario_id", $("#filtro-usuario").value);
     const { resultados: { total, elementos } } = await llamar("GET", `/analisis?${filtros}`);
     const lista = $("#lista-historial");
@@ -212,9 +194,9 @@ function cargarHistorial(desde) {
       return;
     }
     lista.replaceChildren(
-      tabla(["N.º", "Nombre", "Tipo", esAdmin() && "Usuario", "Fecha", "Parámetros", "Acciones"].filter(Boolean),
+      tabla(["N.º", "Nombre", esAdmin() && "Usuario", "Fecha", "Parámetros", "Acciones"].filter(Boolean),
         elementos.map((a) => el("tr", null, el("td", null, a.id), el("td", null, el("a", { href: `#historial/${a.id}` }, a.nombre)),
-          el("td", null, TIPOS[a.tipo]), esAdmin() && el("td", null, a.usuario), el("td", null, fecha(a.ejecutado_en)),
+          esAdmin() && el("td", null, a.usuario), el("td", null, fecha(a.ejecutado_en)),
           el("td", null, describirParametros(a.parametros)),
           el("td", null, el("button", { class: "enlace borrar", "aria-label": `Eliminar ${a.nombre}, n.º ${a.id}`, onclick: () => borrarAnalisis(a) }, "Eliminar"))))),
       el("div", { class: "acciones", style: "margin-top: 1rem; align-items: center" },
@@ -223,7 +205,6 @@ function cargarHistorial(desde) {
         desde + elementos.length < total && el("button", { class: "secundario", onclick: () => cargarHistorial(desde + POR_PAGINA) }, "Más antiguos")));
   });
 }
-$("#filtro-tipo").addEventListener("change", () => cargarHistorial(0));
 $("#filtro-usuario").addEventListener("change", () => cargarHistorial(0));
 
 async function borrarAnalisis(a) {

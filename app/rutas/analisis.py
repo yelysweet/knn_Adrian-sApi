@@ -1,6 +1,6 @@
 """Historial de análisis. Cada usuario ve los suyos; el administrador, todos."""
 
-from typing import Annotated, Literal
+from typing import Annotated
 
 from fastapi import APIRouter, Query
 from sqlalchemy import func, select
@@ -32,7 +32,6 @@ def _buscar(sesion: Session, analisis_id: int, actual: Usuario) -> Analisis:
 def listar(
     sesion: SesionBD,
     actual: UsuarioActual,
-    tipo: Literal["clasificacion", "regresion", "mejor_k"] | None = None,
     usuario_id: Annotated[int | None, Query(description="Solo para el administrador")] = None,
     limite: Annotated[int, Query(ge=1, le=100)] = 20,
     desde: Annotated[int, Query(ge=0, description="Cuántos registros omitir")] = 0,
@@ -45,8 +44,6 @@ def listar(
     filtros = []
     if usuario_id is not None:
         filtros.append(Analisis.usuario_id == usuario_id)
-    if tipo:
-        filtros.append(Analisis.tipo == tipo)
 
     total = sesion.scalar(select(func.count(Analisis.id)).where(*filtros))
     registros = sesion.scalars(

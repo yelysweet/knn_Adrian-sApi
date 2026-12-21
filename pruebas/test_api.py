@@ -115,23 +115,20 @@ def test_clasificacion_se_guarda_y_respeta_permisos(cliente, admin, demo, entrad
     _es_error(cliente.get(f"/analisis/{res['analisis_id']}", headers=demo), 404)
 
 
-@pytest.mark.parametrize("nombre,ruta,campo", [("iris", "clasificacion", "etiquetas"),
-                                               ("viviendas", "regresion", "objetivo")])
-def test_ejemplos_completos(cliente, demo, nombre, ruta, campo):
+@pytest.mark.parametrize("nombre", ["iris", "estudiantes"])
+def test_ejemplos_completos(cliente, demo, nombre):
     e = cliente.get(f"/knn/ejemplos/{nombre}", headers=demo).json()["resultados"]
-    cuerpo = {"variables": e["variables"], "datos": e["datos"], campo: e["objetivo"]}
-    r = cliente.post(f"/knn/{ruta}", headers=demo,
-                     json=cuerpo | {"nuevas_observaciones": e["nuevas_observaciones"]})
+    r = cliente.post("/knn/clasificacion", headers=demo, json={
+        "variables": e["variables"], "datos": e["datos"], "etiquetas": e["objetivo"],
+        "nuevas_observaciones": e["nuevas_observaciones"]})
     assert r.status_code == 201
-    r = cliente.post("/knn/mejor-k", json=cuerpo | {"tarea": e["tarea"]}, headers=demo)
-    assert r.status_code == 201 and len(r.json()["resultados"]["resultado"]["puntajes"]) == 15
+    assert len(r.json()["resultados"]["resultado"]["predicciones"]) == len(e["nuevas_observaciones"])
 
 
-def test_ejemplos_de_swagger_son_validos(cliente, demo):
+def test_ejemplo_de_swagger_es_valido(cliente, demo):
     esquemas = cliente.get("/openapi.json").json()["components"]["schemas"]
-    for ruta, modelo in [("clasificacion", "EntradaClasificacion"), ("regresion", "EntradaRegresion"),
-                         ("mejor-k", "EntradaOptimizacion")]:
-        assert cliente.post(f"/knn/{ruta}", json=esquemas[modelo]["example"], headers=demo).status_code == 201
+    ejemplo = esquemas["EntradaClasificacion"]["example"]
+    assert cliente.post("/knn/clasificacion", json=ejemplo, headers=demo).status_code == 201
 
 
 # --- Validaciones ---
@@ -145,7 +142,7 @@ def test_ejemplos_de_swagger_son_validos(cliente, demo):
     ({"datos": [[1, None], [1, 2], [1, 2], [1, 2], [1, 2], [1, 2]]}, "datos[1][2]"),
     ({"nuevas_observaciones": [[1, 2, 3]]}, "nuevas_observaciones[1]"),
     ({"nuevas_observaciones": []}, "nuevas_observaciones"),
-    ({"metrica": "coseno"}, "metrica"), ({"variables": ["a", "a"]}, "variables"), ({"otro": 1}, "otro"),
+    ({"variables": ["a", "a"]}, "variables"), ({"otro": 1}, "otro"),
 ])
 def test_datos_incorrectos(cliente, demo, entrada, cambio, campo):
     _es_error(cliente.post("/knn/clasificacion", json=entrada | cambio, headers=demo), 422, campo)
@@ -160,15 +157,8 @@ def test_nan_json_invalido_y_tamano(cliente, demo, entrada):
 
 
 def test_valores_extremos(cliente, demo, entrada):
-    entrada |= {"metrica": "minkowski", "p": 10, "estandarizar": False}
     entrada["datos"][0] = [1e9, -1e9]
     assert cliente.post("/knn/clasificacion", json=entrada, headers=demo).status_code == 201
-
-
-def test_mejor_k_exige_el_objetivo_de_la_tarea(cliente, demo, entrada):
-    cuerpo = {c: entrada[c] for c in ("variables", "datos")}
-    _es_error(cliente.post("/knn/mejor-k", json=cuerpo | {"tarea": "regresion", "k_maximo": 3}, headers=demo),
-              422, "objetivo")
 
 
 # --- Errores generales ---

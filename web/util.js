@@ -13,8 +13,6 @@ function armar(elemento, atributos, hijos) {
   return elemento;
 }
 export const el = (nombre, atributos, ...hijos) => armar(document.createElement(nombre), atributos, hijos);
-export const svg = (nombre, atributos, ...hijos) =>
-  armar(document.createElementNS("http://www.w3.org/2000/svg", nombre), atributos, hijos);
 
 export const numero = (v) => v == null ? "No definido"
   : typeof v === "number" ? v.toLocaleString("es-PE", { maximumSignificantDigits: Math.abs(v) >= 1000 ? 7 : 4 }) : v;

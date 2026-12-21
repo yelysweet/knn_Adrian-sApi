@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>KNN de Adrián: análisis de vecinos</title>
-  <meta name="description" content="Clasifique o prediga observaciones con K vecinos más cercanos.">
+  <meta name="description" content="Clasifique observaciones con K vecinos más cercanos (KNN).">
   <link rel="icon" href="icono.svg" type="image/svg+xml">
   <link rel="stylesheet" href="estilos.css">
   <script src="config.js"></script>
@@ -16,7 +16,7 @@
   <div class="acceso-panel">
     <p class="marca">KNN · Adrián</p>
     <h1>Dígame a quién se parece y le diré qué es</h1>
-    <p class="entrada">Clasifique observaciones o prediga valores con el algoritmo de K vecinos más cercanos.</p>
+    <p class="entrada">Clasifique observaciones con el algoritmo de K vecinos más cercanos.</p>
 
     <form id="form-login" novalidate>
       <label>Usuario <input name="usuario" autocomplete="username" autocapitalize="none" required></label>
@@ -81,21 +81,17 @@
         <legend>Datos conocidos</legend>
         <div class="acciones">
           <button type="button" class="secundario" data-ejemplo="iris">Ejemplo: iris</button>
-          <button type="button" class="secundario" data-ejemplo="viviendas">Ejemplo: viviendas</button>
+          <button type="button" class="secundario" data-ejemplo="estudiantes">Ejemplo: estudiantes</button>
           <label class="secundario archivo">Abrir CSV<input id="archivo" type="file" accept=".csv,.txt,text/csv"></label>
         </div>
         <label>Tabla con encabezados, una observación por línea
-          <textarea name="tabla" rows="9" spellcheck="false" wrap="off" placeholder="largo,ancho,especie&#10;5.1,3.5,setosa&#10;6.2,2.9,versicolor"></textarea></label>
+          <textarea name="tabla" rows="9" spellcheck="false" wrap="off" placeholder="horas,asistencia,resultado&#10;2,55,desaprobado&#10;8,90,aprobado"></textarea></label>
         <p class="ayuda" id="resumen-tabla">Mínimo 5 observaciones. Se aceptan comas, punto y coma o tabulaciones.</p>
       </fieldset>
 
       <fieldset>
-        <legend>Qué desea obtener</legend>
-        <div class="opciones">
-          <label><input type="radio" name="tarea" value="clasificacion" checked> Una clase</label>
-          <label><input type="radio" name="tarea" value="regresion"> Un número</label>
-        </div>
-        <label>Columna que se desea predecir <select name="objetivo" disabled></select></label>
+        <legend>Qué desea clasificar</legend>
+        <label>Columna con la clase <select name="objetivo" disabled></select></label>
         <label>Observaciones nuevas, una por línea
           <textarea name="nuevas" rows="3" spellcheck="false" wrap="off"></textarea></label>
         <p class="ayuda" id="orden-columnas">Escriba los valores en el mismo orden que las columnas de la tabla, sin la que desea predecir.</p>
@@ -104,23 +100,14 @@
       <fieldset>
         <legend>Parámetros</legend>
         <div class="rejilla">
-          <label>Vecinos (k) <input name="k" type="number" min="1" step="1" value="5"></label>
-          <label>Distancia <select name="metrica">
-            <option value="euclidiana">Euclidiana</option><option value="manhattan">Manhattan</option>
-            <option value="chebyshev">Chebyshev</option><option value="minkowski">Minkowski</option></select></label>
-          <label id="campo-p" hidden>Exponente p <input name="p" type="number" min="1" max="10" step="any" value="3"></label>
-          <label>Peso de los vecinos <select name="ponderacion">
-            <option value="uniforme">Todos igual</option><option value="distancia">Más a los cercanos</option></select></label>
+          <label>Vecinos (k) <input name="k" type="number" min="1" step="1" value="3"></label>
           <label>Nombre del análisis <input name="nombre" maxlength="100" value="Análisis KNN"></label>
         </div>
-        <label class="casilla"><input name="estandarizar" type="checkbox" checked>
-          <span>Estandarizar las variables<small>Evita que pesen más las que tienen números grandes</small></span></label>
       </fieldset>
 
       <div class="mensaje" role="alert" hidden></div>
       <div class="acciones">
-        <button class="principal" data-accion="ejecutar">Ejecutar análisis</button>
-        <button class="secundario" data-accion="mejor-k">Buscar el mejor k</button>
+        <button class="principal">Ejecutar análisis</button>
       </div>
     </form>
     <section id="resultado" class="resultado" aria-live="polite">
@@ -132,8 +119,6 @@
   <main id="vista-historial" class="vista" hidden>
     <h1>Historial</h1>
     <div class="filtros">
-      <label>Tipo <select id="filtro-tipo"><option value="">Todos</option><option value="clasificacion">Clasificación</option>
-        <option value="regresion">Regresión</option><option value="mejor_k">Mejor k</option></select></label>
       <label data-admin hidden>Usuario <select id="filtro-usuario"></select></label>
     </div>
     <div class="mensaje" role="alert" hidden></div>
@@ -171,6 +156,5 @@
     <div class="acciones"><button class="peligro" value="si"></button><button class="secundario" value="no">Cancelar</button></div></form>
 </dialog>
 
-<div id="globo" class="globo" hidden></div>
 </body>
 </html>

@@ -34,8 +34,8 @@ button:disabled { opacity: .55; cursor: progress; }
 .enlace.borrar { color: var(--error); }
 .archivo input { position: absolute; opacity: 0; width: 1px; height: 1px; padding: 0; }
 .archivo:focus-within { outline: 3px solid #338ced; outline-offset: 2px; }
-.acciones, .opciones { display: flex; flex-wrap: wrap; gap: .6rem; }
-.opciones { gap: 1.5rem; } .opciones label, .casilla { display: flex; gap: .55rem; align-items: flex-start; font-weight: 400; }
+.acciones { display: flex; flex-wrap: wrap; gap: .6rem; }
+.casilla { display: flex; gap: .55rem; align-items: flex-start; font-weight: 400; }
 .casilla small { display: block; }
 .mensaje { background: var(--error-fondo); color: #7d1519; border-left: 4px solid var(--error); padding: .7rem .9rem; overflow-wrap: anywhere; }
 .mensaje.espera { background: var(--azul-claro); color: var(--tinta); border-color: #338ced; }
@@ -85,18 +85,8 @@ tr.elegible { cursor: pointer; } tr.elegible:hover { background: var(--fondo); }
 td strong { font-weight: 700; }
 .cifras { display: flex; flex-wrap: wrap; gap: 1rem 2.6rem; margin: 0 0 1.2rem; }
 .cifras dt { color: var(--tinta-2); font-size: .9rem; } .cifras dd { margin: 0; font-size: 1.5rem; font-weight: 600; }
-.ejes { display: flex; flex-wrap: wrap; gap: .8rem; margin-bottom: .6rem; } .ejes label { width: 12rem; }
-.grafico + div, .grafico { margin-bottom: 1rem; }
-.grafico { width: 100%; max-width: 46rem; height: auto; display: block; }
-.grafico text { font: 400 12px Atkinson, sans-serif; fill: #59617a; } .grafico .fuerte { fill: #1b2440; font-weight: 600; }
-.leyenda { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; font-size: .9rem; align-items: center; margin: .3rem 0; }
-.leyenda span { display: inline-flex; align-items: center; gap: .4rem; }
-.rampa { width: 7rem; height: .7rem; background: linear-gradient(90deg, #84b9f3, #0e3d7e); }
-.matriz td, .matriz th { text-align: center; } .matriz { width: auto; } .matriz th:first-child { text-align: left; }
-.matriz td.celda { min-width: 5.5rem; border: 2px solid var(--papel); }
 pre { background: var(--fondo); padding: 1rem; overflow: auto; max-height: 24rem; font-size: .82rem; margin: .7rem 0 0; }
 summary { cursor: pointer; font-weight: 600; }
-.globo { position: fixed; z-index: 9; pointer-events: none; background: var(--tinta); color: #fff; padding: .45rem .65rem; border-radius: 4px; font-size: .85rem; white-space: pre-line; max-width: 18rem; }
 dialog { border: 0; border-radius: 8px; padding: 1.6rem; width: min(27rem, 100% - 2rem); color: inherit; }
 dialog::backdrop { background: rgb(20 28 56 / .55); } dialog form { display: grid; gap: 1rem; }
 

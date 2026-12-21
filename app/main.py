@@ -16,7 +16,7 @@ from app.rutas import analisis, autenticacion, knn, usuarios
 from app.seguridad import SesionBD
 
 DESCRIPCION = """
-Clasifica o predice observaciones según sus **K vecinos más cercanos**.
+Clasifica observaciones según sus **K vecinos más cercanos (KNN)**.
 
 **Para probarla:** pulse *Authorize*, escriba su usuario y contraseña, abra
 `POST /knn/clasificacion` y pulse *Try it out*: el ejemplo ya viene completo.
